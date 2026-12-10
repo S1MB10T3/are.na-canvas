@@ -14,6 +14,7 @@ struct BoardScreen: View {
     @State private var exported: ExportedImage?
     @State private var exportingSelection = false
     @State private var rendering = false
+    @State private var sharedLink: SharedLink?
 
     var body: some View {
         ZStack {
@@ -80,6 +81,9 @@ struct BoardScreen: View {
         .sheet(item: $exported) { e in
             ExportView(exported: e)
         }
+        .sheet(item: $sharedLink) { link in
+            ShareLinkView(link: link)
+        }
         .background { keyboardShortcuts }
     }
 
@@ -126,8 +130,19 @@ struct BoardScreen: View {
             BarButton("arrow.up.left.and.arrow.down.right", "Zoom to Fit") { model.canvas?.fitAll(animated: true) }
             Divider().frame(height: 24).padding(.horizontal, 4)
             Menu {
-                Button("Whole Board") { export(selectionOnly: false) }
-                Button("Selection") { export(selectionOnly: true) }.disabled(model.selection.isEmpty)
+                Button {
+                    if let url = model.makeShareURL() {
+                        sharedLink = SharedLink(url: url, isPrivateChannel: model.channel?.visibility == "private")
+                    } else {
+                        model.flash("Couldn't make a link")
+                    }
+                } label: {
+                    Label("Share View-Only Link…", systemImage: "link")
+                }
+                Section("Export Image") {
+                    Button("Whole Board") { export(selectionOnly: false) }
+                    Button("Selection") { export(selectionOnly: true) }.disabled(model.selection.isEmpty)
+                }
             } label: {
                 Group {
                     if rendering { ProgressView() } else { Image(systemName: "square.and.arrow.up") }
@@ -135,7 +150,7 @@ struct BoardScreen: View {
                 .font(.system(size: 19))
                 .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Export Image")
+            .accessibilityLabel("Share")
         }
         .padding(5)
         .glassPanel()

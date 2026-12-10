@@ -80,3 +80,11 @@ export interface BoardDoc {
   camera: Camera | null;
   updatedAt: number;
 }
+
+/** A pen stroke drawn on the iPad (PencilKit), flattened to a polyline in world units. */
+export interface InkStroke {
+  color: string; // #rrggbb
+  width: number;
+  kind: string; // pen | pencil | marker | monoline | fountainPen | watercolor | crayon
+  pts: number[]; // x0, y0, x1, y1, …
+}

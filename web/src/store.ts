@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Block, BoardDoc, Camera, ChannelInfo, Item } from './types';
+import type { Block, BoardDoc, Camera, ChannelInfo, InkStroke, Item } from './types';
 
 export type Tool = 'move' | 'select';
 
@@ -23,6 +23,10 @@ export interface State {
   marquee: { x: number; y: number; w: number; h: number } | null; // screen coords
   canUndo: boolean;
   canRedo: boolean;
+  /** Viewing a shared link: nothing can be edited or saved. */
+  readOnly: boolean;
+  sharedTitle: string | null;
+  ink: InkStroke[];
 }
 
 const initial: State = {
@@ -45,6 +49,9 @@ const initial: State = {
   marquee: null,
   canUndo: false,
   canRedo: false,
+  readOnly: false,
+  sharedTitle: null,
+  ink: [],
 };
 
 type Listener = () => void;
@@ -188,7 +195,7 @@ export function loadBoard(slug: string): BoardDoc | null {
 
 export function saveBoard() {
   const s = state;
-  if (!s.slug || !s.channel) return;
+  if (!s.slug || !s.channel || s.readOnly) return;
   const doc: BoardDoc = {
     version: 1,
     slug: s.slug,
@@ -228,7 +235,7 @@ let saveTimer: number | undefined;
 let lastSaved: { items: unknown; order: unknown; camera: unknown; known: unknown } | null = null;
 store.subscribe(() => {
   const s = state;
-  if (!s.slug || !s.channel) return;
+  if (!s.slug || !s.channel || s.readOnly) return;
   if (
     lastSaved &&
     lastSaved.items === s.items &&

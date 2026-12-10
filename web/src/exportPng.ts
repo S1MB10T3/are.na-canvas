@@ -1,6 +1,8 @@
 import { store } from './store';
 import { bounds } from './layout';
 import type { Block, Item, NoteColor } from './types';
+import { INK_OPACITY } from './Ink';
+import { inkBounds } from './camera';
 
 const NOTE_BG: Record<NoteColor, string> = {
   yellow: '#ffe27a',
@@ -56,7 +58,8 @@ export async function exportPng(onlySelection: boolean): Promise<Blob | null> {
   const s = store.get();
   const ids = onlySelection && s.selection.length ? s.order.filter((id) => s.selection.includes(id)) : s.order;
   const items = ids.map((id) => s.items[id]).filter(Boolean) as Item[];
-  const b = bounds(items);
+  const ib = onlySelection && s.selection.length ? null : inkBounds(s.ink);
+  const b = bounds(ib ? [...items, ib] : items);
   if (!b) return null;
   const pad = 48;
   // Stay under iPadOS Safari's ~16.7M-pixel canvas limit.
@@ -136,6 +139,22 @@ export async function exportPng(onlySelection: boolean): Promise<Blob | null> {
     }
     ctx.restore();
   });
+
+  for (const st of s.ink) {
+    if (st.pts.length < 2) continue;
+    ctx.save();
+    ctx.globalAlpha = INK_OPACITY[st.kind] ?? 1;
+    ctx.strokeStyle = st.color;
+    ctx.lineWidth = st.width;
+    ctx.lineCap = st.kind === 'marker' ? 'square' : 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(st.pts[0], st.pts[1]);
+    if (st.pts.length === 2) ctx.lineTo(st.pts[0] + 0.01, st.pts[1]);
+    for (let i = 2; i + 1 < st.pts.length; i += 2) ctx.lineTo(st.pts[i], st.pts[i + 1]);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   return new Promise((resolve) => {
     try {

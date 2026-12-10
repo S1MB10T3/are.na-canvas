@@ -14,6 +14,7 @@ import {
 import { bounds, grid, makeBlockItems, masonry, rows, blockSize, GAP } from './layout';
 import { animateTo, cameraToFit, fitAll, setCamera, viewCenter, viewport } from './camera';
 import { startEditing } from './gestures';
+import { decodeShare, encodeShare } from './share';
 import type { Block, Item, NoteColor, NoteItem } from './types';
 
 let abort: AbortController | null = null;
@@ -74,6 +75,49 @@ function mergeBlocks(blocks: Block[], firstLoad: boolean) {
     known: [...new Set([...s.known, ...blocks.map((b) => b.id)])],
   });
   return fresh.length;
+}
+
+/** Open a read-only board from a share link. Block content comes live from Are.na. */
+export async function openShared(data: string) {
+  abort?.abort();
+  abort = new AbortController();
+  store.reset();
+  store.set({ readOnly: true, loading: { loaded: 0, total: 0 } });
+  let shared;
+  try {
+    shared = await decodeShare(data);
+  } catch {
+    store.set({ readOnly: true, slug: 'shared', error: 'This link is damaged or incomplete. Ask for a new one.' });
+    return;
+  }
+  store.set({
+    readOnly: true,
+    slug: shared.slug,
+    sharedTitle: shared.title,
+    items: shared.items,
+    order: shared.order,
+    ink: shared.ink,
+    loading: { loaded: 0, total: 0 },
+  });
+  requestAnimationFrame(() => fitAll(false));
+  try {
+    const { channel, blocks } = await fetchChannel(shared.slug, {
+      signal: abort.signal,
+      onProgress: (loaded, total) => store.set({ loading: { loaded, total } }),
+    });
+    const map: Record<number, Block> = {};
+    for (const b of blocks) map[b.id] = b;
+    store.set({ channel, blocks: map, blockOrder: blocks.map((b) => b.id), loading: null });
+  } catch (e: any) {
+    if (e?.name === 'AbortError') return;
+    store.set({
+      loading: null,
+      error:
+        e?.status === 404 || e?.status === 401 || e?.status === 403
+          ? 'The Are.na channel behind this board is private or no longer exists, so its blocks can’t be shown.'
+          : e?.message ?? String(e),
+    });
+  }
 }
 
 export async function refresh() {
@@ -220,4 +264,18 @@ export function zoomTo100() {
   const c = viewCenter();
   const vp = viewport();
   animateTo({ z: 1, x: vp.w / 2 - c.x, y: vp.h / 2 - c.y }, 240);
+}
+
+/** Build a read-only link for the current board (layout + notes + ink travel in the URL). */
+export async function shareLink(): Promise<string | null> {
+  const s = store.get();
+  if (!s.slug) return null;
+  const data = await encodeShare({
+    slug: s.slug,
+    title: s.channel?.title ?? null,
+    items: s.items,
+    order: s.order,
+    ink: s.ink,
+  });
+  return `${location.origin}${location.pathname}#view=${data}`;
 }

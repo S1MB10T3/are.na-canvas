@@ -335,6 +335,23 @@ final class BoardModel: ObservableObject {
         }
     }
 
+    // MARK: - Share link
+
+    /// Builds a read-only link to this board. Ink is sampled more coarsely if the link would get very long.
+    func makeShareURL() -> URL? {
+        guard let slug else { return nil }
+        let drawing = canvas?.canvas.drawing
+        var result: URL?
+        for spacing in [5.0, 10.0, 20.0] {
+            let ink = drawing?.shareStrokes(spacing: spacing) ?? []
+            let payload = BoardLink.payload(slug: slug, title: channel?.title, items: items, order: order, ink: ink)
+            guard let data = BoardLink.encode(payload) else { return nil }
+            result = BoardLink.url(data: data)
+            if data.count < 30_000 { break }
+        }
+        return result
+    }
+
     // MARK: - Persistence
 
     func drawingChanged(_ data: Data) {

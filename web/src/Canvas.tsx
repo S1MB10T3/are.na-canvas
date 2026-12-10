@@ -3,6 +3,7 @@ import { store, useStore } from './store';
 import { attach, live } from './camera';
 import { install } from './gestures';
 import { Card, tierFor } from './Card';
+import { Ink } from './Ink';
 
 export function Canvas() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -14,6 +15,7 @@ export function Canvas() {
   const editingId = useStore((s) => s.editingId);
   const camera = useStore((s) => s.camera);
   const marquee = useStore((s) => s.marquee);
+  const ink = useStore((s) => s.ink);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
 
   useEffect(() => {
@@ -66,6 +68,7 @@ export function Canvas() {
             />
           );
         })}
+        <Ink ink={ink} />
       </div>
       {marquee && (
         <div

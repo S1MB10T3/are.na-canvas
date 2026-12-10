@@ -12,6 +12,7 @@ import {
   placeBlock,
   refresh,
   removeSelection,
+  shareLink,
   resetSize,
   selectAll,
   setNoteColor,
@@ -325,7 +326,7 @@ function Tray() {
 
 /* ---------------- detail sheet ---------------- */
 
-function Detail() {
+export function Detail() {
   const id = useStore((s) => s.detailId);
   const items = useStore((s) => s.items);
   const blocks = useStore((s) => s.blocks);
@@ -397,6 +398,22 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
     setResult({ blob, url: URL.createObjectURL(blob) });
   };
 
+  const [linkMsg, setLinkMsg] = useState<string | null>(null);
+  const copyLink = async () => {
+    const url = await shareLink();
+    if (!url) return;
+    try {
+      if (navigator.share && /iPad|iPhone|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
+        await navigator.share({ url, title });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setLinkMsg('View-only link copied');
+    } catch {
+      setLinkMsg(url);
+    }
+  };
+
   const filename = `${title.replace(/[^\w-]+/g, '-').toLowerCase()}.png`;
   const share = async () => {
     if (!result) return;
@@ -440,6 +457,10 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
               {busy ? 'Rendering…' : 'Render PNG'}
             </button>
             {err && <div className="err">{err}</div>}
+            <button className="wide secondary" onClick={copyLink}>
+              Copy view-only link
+            </button>
+            {linkMsg && <p className="hint link-msg">{linkMsg}</p>}
           </>
         ) : (
           <>

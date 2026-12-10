@@ -53,12 +53,33 @@ scroll and pinch work natively.
   written back to Are.na.
 - Private channels: add a personal access token on the start screen.
 
+## Sharing a view-only link
+
+**Share → Share View-Only Link…** makes a link anyone can open in a browser (phone, laptop,
+iPad). They see your layout, notes and Pencil drawing and can pan, zoom and double-tap blocks
+for details, but can't change anything.
+
+- The board is packed into the link itself (`…#view=<data>`, compressed). Nothing is uploaded,
+  and the part after `#` is never sent to the web server.
+- Block images and text load live from Are.na, so the channel must be public or closed.
+  For a private channel, viewers only see your notes and drawing.
+- A link is a snapshot: share a new one after you change the board.
+- Typical size: a few thousand characters. Heavy drawings are sampled more coarsely to keep
+  links short.
+
+The viewer is the `web/` app. Host it once with GitHub Pages: merge to `main`, then set
+**Settings → Pages → Source: GitHub Actions**. The iPad app points links at
+`https://s1mb10t3.github.io/are.na-canvas/` by default; change it on the start screen under
+**Settings** if you host it elsewhere. The web editor can make the same links (Export →
+Copy view-only link).
+
 ## Code map (`ArenaCanvas.swiftpm`)
 
 | File | What it does |
 | --- | --- |
 | `Core/ArenaAPI.swift` | Are.na v3 client and wire format (Foundation only) |
 | `Core/Models.swift`, `Core/Layout.swift`, `Core/BoardStorage.swift` | Data model, layouts, persistence (Foundation only) |
+| `Core/BoardLink.swift`, `Canvas/InkExport.swift` | View-only link format and PencilKit stroke flattening |
 | `UI/BoardModel.swift` | App state, actions, undo shared with PencilKit, autosave |
 | `Canvas/CanvasViewController.swift` | `PKCanvasView` with cards in a container under the ink; all gestures, context menus, drop, export |
 | `Canvas/ItemView.swift` | Card / sticky-note view |
@@ -67,5 +88,6 @@ scroll and pinch work natively.
 
 ## Web prototype
 
-`web/` is the earlier browser version (works in Safari, no Pencil ink). `cd web && npm install && npm run dev`.
+`web/` is the browser version and the view-only link viewer (`web/src/share.ts`, `Viewer.tsx`).
+`cd web && npm install && npm run dev`.
 `.github/workflows/pages.yml` deploys it to GitHub Pages from `main`.

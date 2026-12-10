@@ -30,7 +30,7 @@ interface Ptr {
 type Gesture =
   | { kind: 'none' }
   | { kind: 'ignore' } // wait for every pointer to lift
-  | { kind: 'pan'; pid: number; cam: { x: number; y: number }; moved: boolean; lp: number }
+  | { kind: 'pan'; pid: number; cam: { x: number; y: number }; moved: boolean; lp: number; tapItem?: string }
   | {
       kind: 'drag';
       pid: number;
@@ -140,6 +140,13 @@ function startSingle(e: PointerEvent, p: Ptr) {
 
   const handle = target.closest<HTMLElement>('[data-handle]');
   const itemEl = target.closest<HTMLElement>('[data-item]');
+
+  if (s.readOnly) {
+    // Viewing a shared board: everything pans; double-tap a block for details.
+    g = { kind: 'pan', pid: p.id, cam: { x: live.x, y: live.y }, moved: false, lp: 0, tapItem: itemEl?.dataset.item };
+    setMoving(true);
+    return;
+  }
 
   if (handle && itemEl) {
     const id = itemEl.dataset.item!;
@@ -319,7 +326,15 @@ function endSingle(asTap: boolean, e?: PointerEvent) {
       clearTimeout(g.lp);
       setMoving(false);
       setCamera({}, 'now');
-      if (asTap && !g.moved) store.set({ selection: [], menu: null });
+      if (asTap && !g.moved && s.readOnly) {
+        const now = performance.now();
+        const id = g.tapItem ?? '';
+        const it = id ? s.items[id] : undefined;
+        if (it?.kind === 'block' && lastTap.id === id && now - lastTap.t < DOUBLE_TAP_MS) {
+          store.set({ detailId: id });
+          lastTap = { t: 0, id: '', x: 0, y: 0 };
+        } else lastTap = { t: now, id, x: 0, y: 0 };
+      } else if (asTap && !g.moved) store.set({ selection: [], menu: null });
       break;
     case 'drag': {
       clearTimeout(g.lp);

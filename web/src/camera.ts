@@ -113,10 +113,26 @@ export function cameraToFit(rect: { x: number; y: number; w: number; h: number }
   };
 }
 
+export function inkBounds(ink: { pts: number[]; width: number }[]) {
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const st of ink) {
+    for (let i = 0; i + 1 < st.pts.length; i += 2) {
+      x1 = Math.min(x1, st.pts[i] - st.width);
+      y1 = Math.min(y1, st.pts[i + 1] - st.width);
+      x2 = Math.max(x2, st.pts[i] + st.width);
+      y2 = Math.max(y2, st.pts[i + 1] + st.width);
+    }
+  }
+  return x1 === Infinity ? null : { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+
 export function fitAll(animate = true) {
   const s = store.get();
   const sel = s.selection.length ? s.selection : s.order;
-  const b = bounds(sel.map((id) => s.items[id]).filter(Boolean));
+  const rects: { x: number; y: number; w: number; h: number }[] = sel.map((id) => s.items[id]).filter(Boolean);
+  const ib = s.selection.length ? null : inkBounds(s.ink);
+  if (ib) rects.push(ib);
+  const b = bounds(rects);
   if (!b) return;
   const c = cameraToFit(b);
   if (animate) animateTo(c);

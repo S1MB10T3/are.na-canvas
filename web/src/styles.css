@@ -267,6 +267,15 @@ input {
   color: rgba(0, 0, 0, 0.3);
 }
 
+/* ink (shared from the iPad app) */
+.ink {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
 /* selection */
 .sel-outline {
   position: absolute;
@@ -960,4 +969,36 @@ button.link {
   margin-top: 40px;
   font-size: 13px;
   color: var(--muted);
+}
+
+/* read-only viewer */
+.viewer .top-left {
+  padding-left: 12px;
+}
+.viewer a.icon {
+  color: inherit;
+}
+.viewer-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + var(--sab));
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+button.secondary {
+  height: 48px;
+  border-radius: 12px;
+  background: #eee;
+  font-weight: 600;
+}
+.link-msg {
+  word-break: break-all;
 }

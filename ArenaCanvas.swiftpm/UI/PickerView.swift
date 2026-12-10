@@ -7,6 +7,7 @@ struct PickerView: View {
     @State private var recents: [RecentBoard] = BoardStorage.recents()
     @State private var token = UserDefaults.standard.string(forKey: "arenaToken") ?? ""
     @State private var showToken = false
+    @State private var viewerURL = BoardLink.viewerURL
     @State private var error: String?
     @FocusState private var focused: Bool
 
@@ -108,10 +109,23 @@ struct PickerView: View {
                         }
                         Text("Create one at are.na/developers. It's stored on this iPad and only sent to api.are.na.")
                             .font(.footnote).foregroundStyle(.secondary)
+                        Text("View-only links open in")
+                            .font(.footnote.weight(.semibold)).padding(.top, 12)
+                        TextField(BoardLink.defaultViewerURL, text: $viewerURL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .padding(.horizontal, 14)
+                            .frame(height: 48)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 10))
+                            .onSubmit { BoardLink.viewerURL = viewerURL }
+                            .onChange(of: viewerURL) { _, v in BoardLink.viewerURL = v }
+                        Text("Where the web viewer (the web/ folder) is hosted.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     .padding(.top, 8)
                 } label: {
-                    Text(token.isEmpty ? "Private channels? Add an access token" : "Access token saved")
+                    Text(token.isEmpty ? "Settings: access token, share links" : "Settings (access token saved)")
                         .font(.callout)
                 }
                 .padding(.top, 36)
